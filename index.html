@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b18">
+<title>NEON EMPIRE — Rise of the Core</title>
+<style>
+:root{--bg:#080b18;--panel:#11182b;--cyan:#4df6ff;--pink:#ff4fd8;--text:#eaf7ff;--muted:#91a4bd;--line:#253451}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#18234b 0,#080b18 55%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,5vw,36px);letter-spacing:2px;margin:8px 0;color:var(--cyan);text-shadow:0 0 18px #4df6ff66}
+.sub{color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.stat,.panel{background:#11182beF;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 10px 35px #0005}
+.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:clamp(18px,4vw,25px);color:white}
+.coreArea{text-align:center;padding:20px 0 26px}.core{width:min(54vw,220px);height:min(54vw,220px);border-radius:50%;border:2px solid var(--cyan);background:radial-gradient(circle,#fff 0,#72faff 5%,#137caa 24%,#101b43 53%,#080b18 70%);box-shadow:0 0 25px #4df6ff99,inset 0 0 35px #4df6ff77;cursor:pointer;position:relative;transition:transform .08s;touch-action:manipulation}
+.core:before,.core:after{content:"";position:absolute;inset:10%;border:1px solid #4df6ff99;border-radius:50%;transform:rotate(35deg) scaleX(.55)}
+.core:after{transform:rotate(-35deg) scaleX(.55)}.core:active{transform:scale(.94)}
+.coreLabel{margin-top:14px;color:var(--cyan);font-weight:700;letter-spacing:3px}.hint{color:var(--muted);font-size:13px;margin-top:5px}
+.tabs{display:flex;gap:8px;margin:14px 0}.tab,button{background:#17223c;color:var(--text);border:1px solid #314363;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer}.tab.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 12px #4df6ff33}
+.upgrades{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.upgrade{display:flex;justify-content:space-between;align-items:center;gap:10px}.upgrade h3{margin:0 0 4px;font-size:15px}.upgrade p{margin:0;color:var(--muted);font-size:12px}.buy{white-space:nowrap;min-width:105px}.buy:disabled{opacity:.4;cursor:not-allowed}
+.ach{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.ach:last-child{border:0}.locked{opacity:.45}
+.footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.footer button{font-size:12px}.notice{color:var(--muted);font-size:12px;margin-top:16px;text-align:center}
+@media(max-width:600px){.wrap{padding:14px}.stats{gap:7px}.stat{padding:11px 8px}.upgrades{grid-template-columns:1fr}.upgrade{padding:12px}.tabs button{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><div><h1>NEON EMPIRE</h1><div class="sub">RISE OF THE CORE · BUILD YOUR ENERGY EMPIRE</div></div><div class="sub" id="level">Уровень ядра 1</div></header>
+ <section class="stats">
+  <div class="stat"><small>ЭНЕРГИЯ</small><strong id="energy">0</strong></div>
+  <div class="stat"><small>ЗА КЛИК</small><strong id="power">1</strong></div>
+  <div class="stat"><small>В СЕКУНДУ</small><strong id="rate">0</strong></div>
+ </section>
+ <section class="coreArea">
+  <button class="core" id="core" aria-label="Нажми на энергетическое ядро"></button>
+  <div class="coreLabel">ЭНЕРГОЯДРО</div><div class="hint">Нажимай на ядро, чтобы добывать энергию</div>
+ </section>
+ <div class="tabs"><button class="tab active" id="upTab">Улучшения</button><button class="tab" id="achTab">Достижения</button></div>
+ <section class="panel" id="mainPanel"></section>
+ <div class="footer"><button id="sound">🔇 Звук выключен</button><button id="save">Сохранить</button><button id="reset">Сбросить игру</button></div>
+ <div class="notice">Игра автоматически сохраняется на этом устройстве. Прогресс хранится в браузере.</div>
+</div>
+<script>
+const defs=[
+ {id:'drone',name:'Дрон-сборщик',desc:'Автоматически добывает энергию.',base:15,gain:0.2},
+ {id:'factory',name:'Неон-фабрика',desc:'Производит энергию каждую секунду.',base:100,gain:1.5},
+ {id:'reactor',name:'Плазменный реактор',desc:'Мощный источник энергии.',base:650,gain:9},
+ {id:'ai',name:'Квантовый ИИ',desc:'Оптимизирует всю империю.',base:4200,gain:55}
+];
+let s={energy:0,clicks:0,power:1,items:{drone:0,factory:0,reactor:0,ai:0},sound:false,last:Date.now()};
+const $=id=>document.getElementById(id);
+function cost(d){return Math.floor(d.base*Math.pow(1.17,s.items[d.id]));}
+function rate(){return defs.reduce((n,d)=>n+s.items[d.id]*d.gain,0);}
+function fmt(n){if(n<1000)return Math.floor(n*10)/10+'';let units=['K','M','B','T','Qa'];let i=-1;while(n>=1000&&i<units.length-1){n/=1000;i++;}return n.toFixed(2)+units[i];}
+function save(){s.last=Date.now();localStorage.setItem('neonEmpireSave',JSON.stringify(s));}
+function load(){try{let v=JSON.parse(localStorage.getItem('neonEmpireSave'));if(v){s={...s,...v,items:{...s.items,...v.items}};let away=Math.min(28800,Math.max(0,(Date.now()-(v.last||Date.now()))/1000));s.energy+=rate()*away;}}catch(e){}}
+function render(){
+ $('energy').textContent=fmt(s.energy);$('power').textContent=fmt(s.power);$('rate').textContent=fmt(rate());$('level').textContent='Уровень ядра '+(1+Math.floor(s.clicks/100));
+ if($('upTab').classList.contains('active'))renderUpgrades();else renderAchievements();
+}
+function renderUpgrades(){
+ $('mainPanel').innerHTML='<div class="upgrades">'+defs.map(d=>{let c=cost(d),owned=s.items[d.id];return `<div class="upgrade"><div><h3>${d.name} <span style="color:var(--cyan)">×${owned}</span></h3><p>${d.desc} +${d.gain}/сек</p></div><button class="buy" data-buy="${d.id}" ${s.energy<c?'disabled':''}>⚡ ${fmt(c)}</button></div>`}).join('')+'</div>';
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+}
+function buy(id){let d=defs.find(x=>x.id===id),c=cost(d);if(s.energy<c)return;s.energy-=c;s.items[id]++;render();save();}
+function renderAchievements(){
+ let a=[['first','Первая энергия','Нажми на ядро хотя бы раз',s.clicks>=1],['hundred','Сотня кликов','Сделай 100 кликов',s.clicks>=100],['rich','Богач','Накопи 1 000 энергии',s.energy>=1000],['worker','Автоматизация','Купи первого дрона',s.items.drone>=1],['empire','Империя','Достигни 100 энергии в секунду',rate()>=100]];
+ $('mainPanel').innerHTML=a.map(x=>`<div class="ach ${x[3]?'':'locked'}"><div><b>${x[1]}</b><div class="sub">${x[2]}</div></div><span>${x[3]?'🏆':'🔒'}</span></div>`).join('');
+}
+$('core').onclick=()=>{s.energy+=s.power;s.clicks++;render();if(s.sound){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=520;g.gain.value=.025;o.start();o.stop(c.currentTime+.06)}catch(e){}}};
+$('upTab').onclick=()=>{$('upTab').classList.add('active');$('achTab').classList.remove('active');render()};
+$('achTab').onclick=()=>{$('achTab').classList.add('active');$('upTab').classList.remove('active');render()};
+$('sound').onclick=()=>{s.sound=!s.sound;$('sound').textContent=s.sound?'🔊 Звук включён':'🔇 Звук выключен';save()};
+$('save').onclick=()=>{save();$('save').textContent='Сохранено ✓';setTimeout(()=>$('save').textContent='Сохранить',1200)};
+$('reset').onclick=()=>{if(confirm('Точно сбросить весь прогресс?')){localStorage.removeItem('neonEmpireSave');s={energy:0,clicks:0,power:1,items:{drone:0,factory:0,reactor:0,ai:0},sound:false,last:Date.now()};render()}};
+load();render();setInterval(()=>{s.energy+=rate();render()},1000);setInterval(save,10000);window.addEventListener('beforeunload',save);
+</script>
+</body></html>
